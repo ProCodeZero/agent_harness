@@ -14,6 +14,7 @@ import { createLifecycle } from "./helpers/lifecycle";
 import { addCacheControl } from "./src/cache";
 import type { SandboxLifecycle } from "./src/sandbox";
 import { createTaskTool } from "./tools/task";
+import { createAskUserTool } from "./tools/ask";
 
 const sandboxType = process.env.SANDBOX_TYPE || "local";
 const gitName = process.env.GIT_NAME || "username";
@@ -46,6 +47,7 @@ const tools = {
   bash: createBashTool(sandbox, createApproval({ mode: "interactive" }), {
     caps: { maxChars: maxChars },
   }),
+  askUser: createAskUserTool(),
 };
 
 const toolsWithTask = {
