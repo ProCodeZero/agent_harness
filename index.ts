@@ -15,6 +15,7 @@ import { addCacheControl } from "./src/cache";
 import type { SandboxLifecycle } from "./src/sandbox";
 import { createTaskTool } from "./tools/task";
 import { createAskUserTool } from "./tools/ask";
+import { createTodoTool } from "./tools/todo";
 
 // --- CLI Argument Parser ---
 function parseArgs(): {
@@ -32,34 +33,28 @@ function parseArgs(): {
   if (args.includes("--help") || args.includes("-h")) {
     console.log(`
 Agent Harness CLI
-
 USAGE:
-  bun run index.ts [options] [cwd] [prompt...]
-
+bun run index.ts [options] [cwd] [prompt...]
 OPTIONS:
-  -s, --sandbox <type>      Sandbox type: "local" (default), "just-bash", or "cloud"
-  --max-lines <number>      Max lines to read per file (default: 500)
-  --max-matches <number>    Max grep matches to return (default: 50)
-  --max-chars <number>      Max chars to return from bash (default: 5000)
-  --git-name <name>         Git user name for sandbox (default: "username")
-  --git-email <email>       Git user email for sandbox (default: "email")
-  -h, --help                Show this help message
-
+-s, --sandbox <type>      Sandbox type: "local" (default), "just-bash", or "cloud"
+--max-lines <number>      Max lines to read per file (default: 500)
+--max-matches <number>    Max grep matches to return (default: 50)
+--max-chars <number>      Max chars to return from bash (default: 5000)
+--git-name <name>         Git user name for sandbox (default: "username")
+--git-email <email>       Git user email for sandbox (default: "email")
+-h, --help                Show this help message
 EXAMPLES:
-  bun run index.ts "fix the bug in index.ts"
-  bun run index.ts --sandbox just-bash --max-lines 1000 /path/to/project "add tests"
-  bun run index.ts --git-name "Agent" --git-email "agent@local" "refactor auth"
+bun run index.ts "fix the bug in index.ts"
+bun run index.ts --sandbox just-bash --max-lines 1000 /path/to/project "add tests"
+bun run index.ts --git-name "Agent" --git-email "agent@local" "refactor auth"
 `);
     process.exit(0);
   }
 
-  // Explicitly typed to guarantee a string return
   const getValue = (flag: string, envVar: string, fallback: string): string => {
     const idx = args.indexOf(flag);
     if (idx !== -1) {
       const nextArg = args[idx + 1];
-      // Using typeof explicitly guarantees TS narrows the type correctly
-      // even with noUncheckedIndexedAccess enabled
       if (typeof nextArg === "string" && !nextArg.startsWith("-")) {
         return nextArg;
       }
@@ -67,7 +62,6 @@ EXAMPLES:
     return process.env[envVar] || fallback;
   };
 
-  // Explicitly typed to guarantee a number return
   const getNumber = (
     flag: string,
     envVar: string,
@@ -77,7 +71,6 @@ EXAMPLES:
     return Number(val) || fallback;
   };
 
-  // Filter out known flags to find positional arguments (cwd and prompt)
   const positional = args.filter((arg, i) => {
     if (arg.startsWith("-")) return false;
     const prev = args[i - 1];
@@ -111,8 +104,7 @@ const lifecycle: SandboxLifecycle = createLifecycle(
   config.gitEmail,
 );
 
-await lifecycle.afterStart?.(sandbox); // Fixed: added missing await from notes
-
+await lifecycle.afterStart?.(sandbox);
 console.error(`Sandbox: ${sandbox.type} | CWD: ${config.cwd}`);
 
 const tools = {
@@ -122,6 +114,7 @@ const tools = {
     caps: { maxChars: config.maxChars },
   }),
   askUser: createAskUserTool(),
+  todo: createTodoTool(), // <-- ADDED TOOL
 };
 
 const toolsWithTask = {
