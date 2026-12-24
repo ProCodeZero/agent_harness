@@ -16,6 +16,7 @@ import type { SandboxLifecycle } from "./src/sandbox";
 import { createTaskTool } from "./tools/task";
 import { createAskUserTool } from "./tools/ask";
 import { createTodoTool } from "./tools/todo";
+import { discoverGates } from "./src/verification";
 
 // --- CLI Argument Parser ---
 function parseArgs(): {
@@ -29,7 +30,6 @@ function parseArgs(): {
   prompt: string;
 } {
   const args = process.argv.slice(2);
-
   if (args.includes("--help") || args.includes("-h")) {
     console.log(`
 Agent Harness CLI
@@ -92,7 +92,6 @@ bun run index.ts --git-name "Agent" --git-email "agent@local" "refactor auth"
 }
 
 const config = parseArgs();
-
 const sandbox =
   config.sandboxType === "just-bash"
     ? await createJustBashSandbox(config.cwd)
@@ -114,7 +113,7 @@ const tools = {
     caps: { maxChars: config.maxChars },
   }),
   askUser: createAskUserTool(),
-  todo: createTodoTool(), // <-- ADDED TOOL
+  todo: createTodoTool(),
 };
 
 const toolsWithTask = {
@@ -127,11 +126,15 @@ const projectContext = existsSync(agentsPath)
   ? readFileSync(agentsPath, "utf-8")
   : undefined;
 
+// Discover verification gates dynamically
+const verificationCommands = await discoverGates(sandbox);
+
 const instructions = buildSystemPrompt({
   workingDirectory: config.cwd,
   sandboxType: config.sandboxType,
   toolNames: Object.keys(tools),
   projectContext,
+  verificationCommands,
 });
 
 const agent = new ToolLoopAgent({
